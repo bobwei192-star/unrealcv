@@ -378,9 +378,13 @@ class RunDocker():
         exe_cmd = ENV_DIR_BIN_DOCKER + ' ' + options
         run_cmd = f'/bin/bash -c \"su user -c \'{exe_cmd}\'\"'
 
-        docker_cmd = 'docker run --gpus all  -e DISPLAY=$DISPLAY -e SDL_VIDEODRIVER=x11' \
+        if os.path.exists('/dev/kfd'):
+            gpu_flags = '--device /dev/dri --device /dev/kfd'
+        else:
+            gpu_flags = '--gpus all -e NVIDIA_DRIVER_CAPABILITIES=all'
+        docker_cmd = f'docker run {gpu_flags} -e DISPLAY=$DISPLAY -e SDL_VIDEODRIVER=x11' \
                      ' -v /tmp/.X11-unix:/tmp/.X11-unix:rw -v /usr/share/vulkan/icd.d:/usr/share/vulkan/icd.d ' \
-                     '-e QT_X11_NO_MITSHM=1 -e NVIDIA_DRIVER_CAPABILITIES=all --privileged -d -it'
+                     '-e QT_X11_NO_MITSHM=1 --privileged -d -it'
         if host_net:
             docker_cmd += ' --net=host'
         cmd = docker_cmd + ' ' + volumes + ' ' + self.image + ' ' + run_cmd
